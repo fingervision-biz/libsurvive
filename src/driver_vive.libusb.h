@@ -239,11 +239,17 @@ static void handle_transfer(struct libusb_transfer *transfer) {
 	if (!iface->shutdown && transfer->status != LIBUSB_TRANSFER_COMPLETED) {
 		SV_WARN("%f %s Device disconnect: %d", survive_run_time(ctx), survive_colorize_codename(iface->assoc_obj),
 				transfer->status);
+		// A transfer that ended in an error (LIBUSB_TRANSFER_ERROR, status 1) is tried
+		// again up to 10 times.  Once submitted again it is in flight and must not be
+		// freed: falling through to disconnect released the interface and freed the
+		// transfer, and libusb then locked a mutex of the freed memory
+		// ("usbi_mutex_lock: Assertion ... failed").  The count was also raised twice.
 		iface->error_count++;
-		if (iface->error_count++ < 10) {
+		if (iface->error_count < 10) {
 			if (libusb_submit_transfer(transfer)) {
 				goto shutdown;
 			}
+			return;
 		}
 
 		goto disconnect;
