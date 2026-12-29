@@ -196,8 +196,13 @@ SURVIVE_EXPORT void survive_default_sync_process(SurviveObject *so, survive_chan
 		return;
 	}
 
-	if (so->ctx->bsd[bsd_idx].disable)
+	if (so->ctx->bsd[bsd_idx].disable) {
+		// Say once per device that it is there. A few syncs are waited for, as a channel can be decoded wrongly.
+		if (so->sync_count[bsd_idx] < 10 && ++so->sync_count[bsd_idx] == 10) {
+			SV_INFO("Ignoring light from disabled lighthouse ch %d (seen by %s)", channel, survive_colorize(so->codename));
+		}
 		return;
+	}
 
 	assert(channel <= NUM_GEN2_LIGHTHOUSES);
 
