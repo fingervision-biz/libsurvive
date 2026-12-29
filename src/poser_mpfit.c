@@ -839,7 +839,7 @@ bool solve_global_scene(struct SurviveContext *ctx, MPFITData *d, PoserDataGloba
 	survive_optimizer_setup_cameras(&mpfitctx, ctx, false, useJacobians, true); // d->use_jacobian_function_obj);
 	size_t lh_meas[NUM_GEN2_LIGHTHOUSES][2] = {0};
 
-	struct variance_measure lh_meas_variance[NUM_GEN2_LIGHTHOUSES] = {0};
+	struct variance_measure lh_meas_variance[NUM_GEN2_LIGHTHOUSES * 2] = {0};
 
 	for (int i = 0; i < scenes_cnt; i++) {
 		meas_cnt += gss->scenes[i].meas_cnt;
@@ -876,8 +876,10 @@ bool solve_global_scene(struct SurviveContext *ctx, MPFITData *d, PoserDataGloba
 
 	for (int i = 0; i < ctx->activeLighthouses; i++) {
 		if (ctx->bsd[i].disable) {
-			continue; 
-		} 
+			// It has no measurements; left free, its pose would only add 6 unknowns to the solve (MP_ERR_DOF).
+			survive_optimizer_fix_camera(&mpfitctx, i);
+			continue;
+		}
 		if (lh_meas[i] > 0)
 			SV_VERBOSE(10, "%d %d Measurements for %d", (int)lh_meas[i][0], (int)lh_meas[i][1], i);
 

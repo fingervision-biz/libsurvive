@@ -247,7 +247,8 @@ int8_t survive_get_reference_bsd(SurviveContext *ctx, SurvivePose *lighthouse_po
 int8_t survive_get_ctx_reference_bsd(SurviveContext *ctx) {
 	SurvivePose cameras[NUM_GEN2_LIGHTHOUSES] =  { 0 };
 	for(int i = 0;i < ctx->activeLighthouses;i++) {
-		if(ctx->bsd[i].PositionSet)
+		// A disabled lighthouse is not solved for; its pose cannot hold the frame.
+		if (ctx->bsd[i].PositionSet && !ctx->bsd[i].disable)
 			cameras[i] = *survive_get_lighthouse_position(ctx, i);
 	}
 	return survive_get_reference_bsd(ctx, cameras, ctx->activeLighthouses);
